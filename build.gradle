@@ -1,0 +1,77 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id 'org.jetbrains.kotlin.jvm' version '2.4.20'
+    id 'application'
+    id "com.gradleup.shadow" version "9.2.2"
+    id 'org.hidetake.ssh' version '2.12.0'
+    id 'idea'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation 'org.jetbrains.kotlin:kotlin-test'
+    implementation 'com.pi4j:pi4j-core:4.0.2'
+    implementation "com.pi4j:pi4j-ktx:4.0.0"
+    implementation "com.pi4j:pi4j-plugin-ffm:4.0.2"
+}
+
+kotlin {
+    jvmToolchain(25)
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_25
+    }
+}
+
+test {
+    useJUnitPlatform()
+}
+
+application {
+    mainClass = 'MainKt'
+}
+
+group = 'org.example'
+version = '1.0-SNAPSHOT'
+
+idea {
+    module {
+        downloadJavadoc = true
+        downloadSources = true
+    }
+}
+
+remotes {
+    rpi {
+        host = '10.64.5.12'
+        user = 'pi'
+        identity = file('/home/peter/.ssh/raspberry_pi')
+    }
+}
+
+tasks.register('deploy') {
+    dependsOn shadowJar
+
+    doLast {
+        ssh.run {
+            session(remotes.rpi) {
+                put from: project.file('build/libs/Kotlin_hf_e-paper-1.0-SNAPSHOT-all.jar').absolutePath, into: '/home/pi'
+            }
+        }
+    }
+}
+
+tasks.register('remoteRun') {
+    dependsOn deploy
+
+    doLast {
+        ssh.run {
+            session(remotes.rpi) {
+                execute 'java -jar -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005 /home/pi/Kotlin_hf_e-paper-1.0-SNAPSHOT-all.jar'
+            }
+        }
+    }
+}
