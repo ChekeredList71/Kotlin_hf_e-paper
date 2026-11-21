@@ -5,7 +5,8 @@ class Application(private val pi4jContext: Context) {
 
     fun start() {
         display.init()
-        display.setFullWhite()
+        display.setFullBlack()
+        display.turnOnDisplay()
     }
 
 }
