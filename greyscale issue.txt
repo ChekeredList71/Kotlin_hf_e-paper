@@ -1,0 +1,41 @@
+Szóval: van egy ilyen fügvény, hogy void EPD_2IN9_V2_Init(void), ami a jelenlegi Display.init() függvényt képzi
+Ez a gyanúm szerint fekete fehér képernyőhöz init-el. Nekem valszeg ez kell, ami lentebb van, viszont
+először meg kellene érteni, hogy mit csinál.
+
+
+void EPD_2IN9_V2_Gray4_Init(void)
+{
+	EPD_2IN9_V2_Reset();
+	DEV_Delay_ms(100);
+
+	EPD_2IN9_V2_ReadBusy();
+	EPD_2IN9_V2_SendCommand(0x12); // soft reset
+	EPD_2IN9_V2_ReadBusy();
+
+    EPD_2IN9_V2_SendCommand(0x74); //set analog block control
+	EPD_2IN9_V2_SendData(0x54);
+	EPD_2IN9_V2_SendCommand(0x7E); //set digital block control
+	EPD_2IN9_V2_SendData(0x3B);
+
+	EPD_2IN9_V2_SendCommand(0x01); //Driver output control
+	EPD_2IN9_V2_SendData(0x27);
+	EPD_2IN9_V2_SendData(0x01);
+	EPD_2IN9_V2_SendData(0x00);
+
+	EPD_2IN9_V2_SendCommand(0x11); //data entry mode
+	EPD_2IN9_V2_SendData(0x03);
+
+	EPD_2IN9_V2_SetWindows(0, 0, EPD_2IN9_V2_WIDTH-1, EPD_2IN9_V2_HEIGHT-1);
+
+	EPD_2IN9_V2_SendCommand(0x3C);
+	EPD_2IN9_V2_SendData(0x00);
+
+    EPD_2IN9_V2_SendCommand(0x21); //  Display update control
+	EPD_2IN9_V2_SendData(0x00);
+	EPD_2IN9_V2_SendData(0x80);
+
+	EPD_2IN9_V2_SetCursor(0, 0);
+	EPD_2IN9_V2_ReadBusy();
+
+	EPD_2IN9_V2_LUT_by_host(Gray4);
+}

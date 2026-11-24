@@ -8,12 +8,4 @@ fun main() {
     val application = Application(pi4j)
     application.start()
 
-    val platforms = pi4j.platforms()
-    val console = Console()
-
-    console.box("Pi4J PLATFORMS")
-    console.println()
-    platforms.describe().print(System.out)
-    console.println()
-
 }

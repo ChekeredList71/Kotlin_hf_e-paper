@@ -13,6 +13,7 @@ import java.io.File
 import java.io.InputStream
 import java.lang.Thread.sleep
 import javax.imageio.ImageIO
+import kotlin.experimental.or
 
 private const val SCREEN_WIDTH = 128  // ez okkal van megcserélve
 private const val SCREEN_HEIGHT = 296
@@ -170,7 +171,7 @@ class Display(private val pi4jContext: Context) {
 
         sendCommand(0x01, 0x27, 0x01, 0x00)  // Driver output control
 
-        sendCommand(0x11, 0x03) // Data entry: Y incr, X incr, update on Y direction
+        sendCommand(0x11, 0b111) // Data entry: Y incr, X incr, update on X direction
 
         setDisplayRAMWindow(0, SCREEN_WIDTH-1, 0, SCREEN_HEIGHT-1)
 
@@ -317,15 +318,14 @@ class Display(private val pi4jContext: Context) {
         try {
             check(bitmap.width == 296) {"width must be 296 pixels"}
             check(bitmap.height == 128) {"height must be 128 pixels"}
-        } catch (e: Exception) {
+        } catch (e: IllegalStateException) {
             println("displayBPMFile: improper image dimensions: ${bitmap.width}*${bitmap.height}, no data written to RAM")
             e.printStackTrace()
             return
         }
 
-        var debugCounterDELETEME = 0
-        val ramBW = ByteArray(SCREEN_WIDTH * SCREEN_HEIGHT / 8)
-        val ramGrey = ByteArray(SCREEN_WIDTH * SCREEN_HEIGHT / 8)
+        val ramBW = IntArray(SCREEN_WIDTH * SCREEN_HEIGHT / 8)
+        val ramGrey = IntArray(SCREEN_WIDTH * SCREEN_HEIGHT / 8)
 
         for (x in 0 until SCREEN_HEIGHT) {
             for (y in 0 until SCREEN_WIDTH) {
@@ -370,27 +370,32 @@ class Display(private val pi4jContext: Context) {
 
                 // put upper (MSB) bit in BW RAM
                 ramBW[byteIndex] = (
-                        ramBW[byteIndex].toInt() or
+                        ramBW[byteIndex] or
                                 (((pixel shr 1) and 1) shl bitPosition)
-                        ).toByte()
+                        )
 
                 // put lower (LSB) bit in grey RAM
                 ramGrey[byteIndex] = (
-                        ramGrey[byteIndex].toInt() or
+                        ramGrey[byteIndex] or
                                 ((pixel and 1) shl bitPosition)
-                        ).toByte()
+                        )
             }
         }
 
         bitmap.flush()
 
-        sendCommand(0x22)
+        sendCommand(0x24)
         commandDataSelect.high()
         for (byte in ramBW) {
             screenData.write(byte)
         }
         commandDataSelect.low()
 
-        fullRefresh(loadTemp = true)
+        sendCommand(0x26)
+        commandDataSelect.high()
+        for (byte in ramGrey) {
+            screenData.write(byte)
+        }
+        commandDataSelect.low()
     }
 }
