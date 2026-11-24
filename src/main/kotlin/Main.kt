@@ -1,7 +1,5 @@
 import com.pi4j.Pi4J
 import com.pi4j.util.Console
-import Display
-import java.lang.Thread.sleep
 
 
 fun main() {
@@ -17,9 +15,5 @@ fun main() {
     console.println()
     platforms.describe().print(System.out)
     console.println()
-
-    while (true) {
-        sleep(1000)
-    }
 
 }

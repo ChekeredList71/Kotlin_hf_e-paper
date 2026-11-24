@@ -13,10 +13,10 @@ repositories {
 }
 
 dependencies {
-    testImplementation 'org.jetbrains.kotlin:kotlin-test'
     implementation 'com.pi4j:pi4j-core:4.0.2'
     implementation "com.pi4j:pi4j-ktx:4.0.0"
     implementation "com.pi4j:pi4j-plugin-ffm:4.0.2"
+    runtimeOnly "org.slf4j:slf4j-simple:2.0.20"
 }
 
 kotlin {
@@ -26,12 +26,9 @@ kotlin {
     }
 }
 
-test {
-    useJUnitPlatform()
-}
-
 application {
     mainClass = 'MainKt'
+    applicationDefaultJvmArgs = ["--enable-native-access=ALL-UNNAMED"]
 }
 
 group = 'org.example'
@@ -46,7 +43,7 @@ idea {
 
 remotes {
     rpi {
-        host = '10.64.5.12'
+        host = '172.19.120.12'
         user = 'pi'
         identity = file('/home/peter/.ssh/raspberry_pi')
     }

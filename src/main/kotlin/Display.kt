@@ -8,7 +8,11 @@ import com.pi4j.io.spi.Spi
 import com.pi4j.io.spi.SpiBus
 import com.pi4j.io.spi.SpiChipSelect
 import com.pi4j.io.spi.SpiMode
+import java.awt.image.BufferedImage
+import java.io.File
+import java.io.InputStream
 import java.lang.Thread.sleep
+import javax.imageio.ImageIO
 
 private const val SCREEN_WIDTH = 128  // ez okkal van megcserélve
 private const val SCREEN_HEIGHT = 296
@@ -24,23 +28,10 @@ private object GPIOPins {
      * HIGH: DATA */
     const val DC_PIN = 25
 
-    /** Chip select
-     *
-     * SPI chip selection, HIGH active */
-    const val CS_PIN = 8
-
     /** Screen external reset
      *
      * LOW active */
     const val ERST_PIN = 17
-
-    /** Screen DATA IN
-     *
-     * SPI MOSI */
-    const val DIN_PIN = 10  // NOT GPIO, already added in screenData
-
-    /** Screen SPI clock */
-    const val CLK_PIN = 11  // NOT GPIO, already added in screenData
 
     /** Touch enable signal
      *
@@ -60,6 +51,53 @@ private object GPIOPins {
     const val TOUCH_RST = 22
 }
 
+private object LUTWaveForms {
+    // Source: https://github.com/waveshareteam/Touch_e-Paper_HAT/blob/main/c/lib/EPD/EPD_2in9_V2.c
+    val REFRESH_PARTIAL = arrayOf(
+        0x0,0x40,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x80,0x80,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x40,0x40,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x0,0x80,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x0A,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x1,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x1,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x0,0x0,0x0,0x0,0x0,0x0,0x0,
+        0x22,0x22,0x22,0x22,0x22,0x22,0x0,0x0,0x0,
+        0x22,0x17,0x41,0xB0,0x32,0x36
+    )
+
+    val REFRESH_FULL = arrayOf(
+        0x90,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	//VS L0	1.00S
+        0x60,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	//VS L1
+        0x90,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	//VS L2
+        0x60,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	//VS L3
+        0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	//VS L4
+        0x19,	0x19,	0x00,	0x00,	0x00,	0x00,	0x00,						//TP, SR, RP of Group0
+        0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,						//TP, SR, RP of Group1
+        0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,						//TP, SR, RP of Group2
+        0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,						//TP, SR, RP of Group3
+        0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,						//TP, SR, RP of Group4
+        0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,						//TP, SR, RP of Group5
+        0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,						//TP, SR, RP of Group6
+        0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,						//TP, SR, RP of Group7
+        0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,						//TP, SR, RP of Group8
+        0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,						//TP, SR, RP of Group9
+        0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,						//TP, SR, RP of Group10
+        0x00,	0x00,	0x00,	0x00,	0x00,	0x00,	0x00,						//TP, SR, RP of Group11
+        0x24,	0x42,	0x22,	0x22,	0x23,	0x32,	0x00,	0x00,	0x00,				//FR, XON
+        0x22,	0x17,	0x41,	0xAE,	0x32,	0x38,							//EOPT VGH VSH1 VSH2 VSL VCOM
+    )
+}
+
 class Display(private val pi4jContext: Context) {
     // GPIO out to screen
     private val commandDataSelect =
@@ -71,12 +109,12 @@ class Display(private val pi4jContext: Context) {
     private val touchReset =
         pi4jContext.digitalOutput<DigitalOutputProvider>().create<DigitalOutput>(GPIOPins.TOUCH_RST)
     private val touchEnable = pi4jContext.digitalOutput<DigitalOutputProvider>().create<DigitalOutput>(GPIOPins.EN_PIN)
-    //private val chipSelect = pi4jContext.digitalOutput<DigitalOutputProvider>().create<DigitalOutput>(GPIOPins.CS_PIN)
 
     // GPIO in from screen
     private val screenBusy = pi4jContext.digitalInput<DigitalInputProvider>().create<DigitalInput>(GPIOPins.BUSY_PIN)
 
-    // Screen SPI
+    /**
+     * Screen SPI handler */
     private val screenData = pi4jContext.create(
         Spi.newConfigBuilder(pi4jContext)
             .id("screen-out")
@@ -87,7 +125,8 @@ class Display(private val pi4jContext: Context) {
             .build()
     )
 
-    // touch I2C
+    /**
+     * touch I2C handler */
     private val touchData = pi4jContext.create(
         I2C.newConfigBuilder(pi4jContext)
             .id("touch-control")
@@ -96,44 +135,26 @@ class Display(private val pi4jContext: Context) {
             .build()
     )
 
+    /**
+     * Send a command optionally with parameters to screen over SPI.
+     * @param command HEX command to send
+     * @param params optional parameters */
+    fun sendCommand(command: Int, vararg params: Int) {
+        // command
+        commandDataSelect.low()
+        screenData.write(command)
 
-    private fun resetPin() {
-        externalReset.high()
-        sleep(20)
-        externalReset.low()
-        sleep(10)
-        externalReset.high()
-        sleep(20)
+        // params
+        if (params.isNotEmpty()) {
+            commandDataSelect.high()
+            params.forEach { screenData.write(it) }
+        }
+
+        commandDataSelect.low()
     }
 
-    // set the screen size window in the ram
-    private fun setDisplayRAMWindow(xStart: Int, xEnd: Int, yStart: Int, yEnd: Int) {
-        // set X window size
-        sendCommand(0x44,
-            (xStart shr 3),
-            (xEnd shr 3)
-        )
 
-        // set Y window size
-        sendCommand(0x45,
-            (yStart and 0xFF),
-            (yStart shr 8),
-            (yEnd and 0xFF),
-            (yEnd shr 8)
-        )
-    }
-
-    private fun setXRAM(x: Int) {
-        sendCommand(0x4E, x and 0xFF)
-    }
-
-    private fun setYRAM(y: Int) {
-        sendCommand(0x4F,
-            y and 0xFF,
-            (y shr 8) and 0xFF
-        )
-    }
-
+    // TODO: ez valszeg black and white init. lásd példa forráskód fájl: asd.txt
     fun init() {
         resetPin()
         while (isBusy()) {
@@ -151,13 +172,12 @@ class Display(private val pi4jContext: Context) {
 
         sendCommand(0x11, 0x03) // Data entry: Y incr, X incr, update on Y direction
 
-        // TODO: cser
         setDisplayRAMWindow(0, SCREEN_WIDTH-1, 0, SCREEN_HEIGHT-1)
 
         sendCommand(0x21, 0x00, 0x80)  // Display update control
 
-        setXRAM(0)
-        setYRAM(0)
+        setXRAMPosition(0)
+        setYRAMPosition(0)
 
         while (isBusy()) {
             println("Screen busy after RAM set")
@@ -166,28 +186,65 @@ class Display(private val pi4jContext: Context) {
 
     }
 
+    /**
+     * Trigger a HW reset */
+    private fun resetPin() {
+        // TODO: ezt pulse függvénnyel inkább
+        externalReset.high()
+        sleep(20)
+        externalReset.low()
+        sleep(10)
+        externalReset.high()
+        sleep(20)
+    }
+
+    /**
+     * Read BUSY GPIO PIN */
     fun isBusy() : Boolean {
         return screenBusy.isHigh
     }
 
-    // command with optional parameters
-    fun sendCommand(command: Int, vararg params: Int) {
-        // command
-        commandDataSelect.low()
-        screenData.write(command)
+    /**
+     * Set the screen size window for the RAM.
+     * @param xStart beginning of the RAM window on X axis
+     * @param xEnd end of the RAM window on X axis
+     * @param yStart beginning of the RAM window on Y axis
+     * @param yEnd end of the RAM window on Y axis */
+    private fun setDisplayRAMWindow(xStart: Int, xEnd: Int, yStart: Int, yEnd: Int) {
+        // set X window size
+        sendCommand(0x44,
+            (xStart shr 3),
+            (xEnd shr 3)
+        )
 
-        // params
-        commandDataSelect.high()
-        params.forEach { screenData.write(it) }
-
-        commandDataSelect.low()
+        // set Y window size
+        sendCommand(0x45,
+            (yStart and 0xFF),
+            (yStart shr 8),
+            (yEnd and 0xFF),
+            (yEnd shr 8)
+        )
     }
 
-
-    fun refresh() {
-
+    /**
+     * Set RAM addr X position counter (cursor)
+     * @param x new position */
+    private fun setXRAMPosition(x: Int) {
+        sendCommand(0x4E, x and 0xFF)
     }
 
+    /**
+     * Set RAM addr Y position counter (cursor)
+     * @param y new position */
+    private fun setYRAMPosition(y: Int) {
+        sendCommand(0x4F,
+            y and 0xFF,
+            (y shr 8) and 0xFF
+        )
+    }
+
+    /**
+    * Turn the screen fully white */
     fun setFullWhite() {
         sendCommand(0x24, *IntArray(SCREEN_WIDTH / 8 * SCREEN_HEIGHT) { 0xFF })
     }
@@ -196,12 +253,144 @@ class Display(private val pi4jContext: Context) {
         sendCommand(0x24, *IntArray(SCREEN_WIDTH / 8 * SCREEN_HEIGHT) { 0x00 })
     }
 
-    fun turnOnDisplay() {
-        sendCommand(0x22, 0xF7)
+    /**
+     * Fully refresh the screen.
+     *
+     * Sets the operation steps for Master Activate signal. Loads temperature, if loadTemp is set.
+     * Then executes Master Activate.
+     *
+     *  Set display update operations in order:
+     *  Enable screen clock, load temp. (only on loadTemp = true), enable analog voltage,
+     *  DISPLAY MODE 1, disable analog, disable clock.
+     *  @param loadTemp */
+    fun fullRefresh(loadTemp: Boolean = false) {
+        // TODO: valszeg a teljes LUT betöltése hiányzik innen
+        //   ha jól értem, akkor a EPD_2IN9_V2_TurnOnDisplay használatakor még nincs LUT, de ezt át kell nézni
+        //   mint azt  is, hogy mikor kellene milyen LUT-ot betölteni
+        sendCommand(0x22, if (loadTemp) 0xF7 else 0xC7)
         sendCommand(0x20)
     }
 
+    /**
+     * Turn the screen fully white */
+    fun partialRefresh() {
+
+    }
+
+    // Chat GPT generálása, de le tudom ennél jobban implementálni
+//    fun initializeFullMode() {
+//        reset()
+//        initializeController()
+//        loadFullLut()
+//    }
+//
+//    fun initializePartialMode() {
+//        reset()
+//        initializeController()
+//        loadPartialLut()
+//        configurePartialMode()
+//    }
+//
+//    fun refreshFull() {
+//        sendCommand(0x22, 0xC7)
+//        sendCommand(0x20)
+//        waitUntilIdle()
+//    }
+//
+//    fun refreshPartial() {
+//        sendCommand(0x22, 0x0F)
+//        sendCommand(0x20)
+//        waitUntilIdle()
+//    }
+
     fun startDeepSleep() {
 
+    }
+
+    /**
+     * Display a BMP file.
+     *
+     * The function converts the pic to greyscale then sends it to RAM and executes Master activation. */
+    fun displayBMPFile(file: InputStream, fullRefresh: Boolean = false) {
+        val bitmap = ImageIO.read(file)
+
+        try {
+            check(bitmap.width == 296) {"width must be 296 pixels"}
+            check(bitmap.height == 128) {"height must be 128 pixels"}
+        } catch (e: Exception) {
+            println("displayBPMFile: improper image dimensions: ${bitmap.width}*${bitmap.height}, no data written to RAM")
+            e.printStackTrace()
+            return
+        }
+
+        var debugCounterDELETEME = 0
+        val ramBW = ByteArray(SCREEN_WIDTH * SCREEN_HEIGHT / 8)
+        val ramGrey = ByteArray(SCREEN_WIDTH * SCREEN_HEIGHT / 8)
+
+        for (x in 0 until SCREEN_HEIGHT) {
+            for (y in 0 until SCREEN_WIDTH) {
+                val color = bitmap.getRGB(x, y)
+
+                // relative luminance from linear RGB, source: https://en.wikipedia.org/wiki/Relative_luminance
+                // TODO: ezt tedd bele a design a szoftverfejlesztés színes részébe
+                val brightness = (
+                        (((color shr 16) and 0xFF) * 299 +
+                                ((color shr 8) and 0xFF) * 587 +
+                                (color and 0xFF) * 114)
+                        ) / 1000
+
+                val pixel = when {
+                    brightness < 64 -> 0
+                    brightness < 128 -> 2
+                    brightness < 192 -> 1
+                    else -> 3
+                }
+
+                // index of a pixel, when all pixels are lined up left to right, top to bottom
+                val pixelIndex = x * SCREEN_WIDTH + y
+
+                // RAM index of a byte, in which the previous pixel belongs to
+                val byteIndex = pixelIndex shr 3  // eqv. with div by 2^3
+
+                // the position of the current pixel in byte (how manyeth bit in a RAM byte)
+                val bitPosition = 7 - (pixelIndex and 7)  // eqv. with % 8
+
+                println("pixel: $pixel")
+                println("pixelIndex: $pixelIndex")
+                println("byteIndex: $byteIndex")
+                println("bitPosition: $bitPosition")
+
+//                if (debugCounterDELETEME < 100) {
+//                    println("pixel: $pixel")
+//                    println("pixelIndex: $pixelIndex")
+//                    println("byteIndex: $byteIndex")
+//                    println("bitPosition: $bitPosition")
+//                    debugCounterDELETEME++
+//                }
+
+                // put upper (MSB) bit in BW RAM
+                ramBW[byteIndex] = (
+                        ramBW[byteIndex].toInt() or
+                                (((pixel shr 1) and 1) shl bitPosition)
+                        ).toByte()
+
+                // put lower (LSB) bit in grey RAM
+                ramGrey[byteIndex] = (
+                        ramGrey[byteIndex].toInt() or
+                                ((pixel and 1) shl bitPosition)
+                        ).toByte()
+            }
+        }
+
+        bitmap.flush()
+
+        sendCommand(0x22)
+        commandDataSelect.high()
+        for (byte in ramBW) {
+            screenData.write(byte)
+        }
+        commandDataSelect.low()
+
+        fullRefresh(loadTemp = true)
     }
 }
