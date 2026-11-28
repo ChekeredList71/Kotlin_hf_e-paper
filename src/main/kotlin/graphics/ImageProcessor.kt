@@ -32,10 +32,10 @@ class ImageProcessor {
             val brightness = (r * 299 + g * 587 + b * 114) / 1000
 
             result[i] = when {
-                brightness < 64 -> 0
-                brightness < 128 -> 2
-                brightness < 192 -> 1
-                else -> 3
+                brightness < 64 -> 3
+                brightness < 128 -> 1
+                brightness < 192 -> 2
+                else -> 0
             }.toByte()
         }
 

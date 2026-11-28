@@ -13,11 +13,11 @@ class NowPlayingScreen(val font: Font) : Screen {
             10,
             10,
             font,
-            0
+            3
         )
 
-        canvas.drawLine(10, 118, 286, 118, 0)
-        canvas.drawRect(20, 20, 100, 50, 0, true)
+        canvas.drawLine(10, 118, 286, 118, 3)
+        canvas.drawRect(20, 20, 100, 50, 3, true)
 
     }
 }

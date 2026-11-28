@@ -192,13 +192,15 @@ class SSD1680Display(pi4jContext: Context) : Display<SSD1680FrameBuffer> {
     /**
      * Turn the screen fully white */
     override fun setFullWhite() {
-        sendCommand(0x24, *IntArray(height / 8 * width) { 0xFF })
+        sendCommand(0x24, *IntArray(height / 8 * width) { 0x00 })
+        sendCommand(0x26, *IntArray(height / 8 * width) { 0x00 })
     }
 
     /**
      * Turn the screen fully black */
     override fun setFullBlack() {
-        sendCommand(0x24, *IntArray(height / 8 * width) { 0x00 })
+        sendCommand(0x24, *IntArray(height / 8 * width) { 0xFF })
+        sendCommand(0x26, *IntArray(height / 8 * width) { 0XFF })
     }
 
     /**
@@ -277,10 +279,10 @@ class SSD1680Display(pi4jContext: Context) : Display<SSD1680FrameBuffer> {
                         ) / 1000
 
                 val pixel = when {
-                    brightness < 64 -> 0
-                    brightness < 128 -> 2
-                    brightness < 192 -> 1
-                    else -> 3
+                    brightness < 64 -> 3
+                    brightness < 128 -> 1
+                    brightness < 192 -> 2
+                    else -> 0
                 }
 
                 // index of a pixel, when all pixels are lined up left to right, top to bottom

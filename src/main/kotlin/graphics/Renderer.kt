@@ -16,13 +16,9 @@ class Renderer<T : FrameBuffer>(
      * Clears the canvas, then a canvas draws it's contents onto the screen.
      * Then a framebuffer is created and sent to the screen. */
     fun render(screen: Screen) {
-        canvas.clear(3)
+        canvas.clear(0)
         screen.render(canvas)
-
-        println(canvas.getPixel(275, 30))  // 3
-
         frameBuf.updateFromCanvas(canvas)
-
         driver.displayFrameBuffer(frameBuf)
         refresh()
     }

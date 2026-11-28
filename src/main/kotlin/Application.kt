@@ -17,13 +17,9 @@ class Application(private val pi4jContext: Context) {
     fun start() {
         display.init()
 
-//        val nowPlaying = NowPlayingScreen(font)
-//        renderer.render(nowPlaying)
+        val nowPlaying = NowPlayingScreen(font)
+        renderer.render(nowPlaying)
 
-        //display.displayBMPFile(this::class.java.getResourceAsStream("/black.bmp")!!)
-        display.setFullBlack()
-        display.fullRefresh()
-        while (display.isBusy()) {sleep(100)}
     }
 
 }
