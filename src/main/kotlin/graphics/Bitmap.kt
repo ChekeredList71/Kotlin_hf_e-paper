@@ -1,10 +1,7 @@
 package graphics
 
-import java.io.InputStream
-import javax.imageio.ImageIO
-
 /**
- * TODO: document
+ * A ByteArray representation of an image/graphic. Datastructure to convert a Canvas into.
  * */
 class Bitmap(val width: Int, val height: Int, private val pixels: ByteArray) {
     init {
@@ -17,15 +14,10 @@ class Bitmap(val width: Int, val height: Int, private val pixels: ByteArray) {
         }
     }
 
-    // TODO: secondary constructor for creating bitmaps from InputSteams
-//    constructor(file: InputStream) : this() {
-//        val bitmap = ImageIO.read(file)
-//
-//        this.width = bitmap.width
-//        this.height = bitmap.height
-//        this.pixels = bitmap.
-//    }
-
+    /**
+     * Return a pixel of the bitmap.
+     * @param x hadd ne kelljen már...
+     * @param y szintúgy */
     fun getPixel(x: Int, y: Int): Int {
         require(x in 0 until width && y in 0 until height)
 
