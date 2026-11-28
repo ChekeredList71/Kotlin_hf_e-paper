@@ -5,9 +5,8 @@ import graphics.Canvas
 import graphics.Font
 import graphics.Renderer
 import ui.NowPlayingScreen
-import java.lang.Thread.sleep
 
-class Application(private val pi4jContext: Context) {
+class Application(pi4jContext: Context) {
     val display = SSD1680Display(pi4jContext)
     val font = Font.load(this::class.java.getResourceAsStream("/Terminus.ttf")!!, 16)
     val frameBuf = SSD1680FrameBuffer()
