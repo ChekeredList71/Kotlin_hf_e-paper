@@ -43,3 +43,7 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+/panels.txt
+/greyscale issue.txt
+/src/main/resources/ghibli.bmp

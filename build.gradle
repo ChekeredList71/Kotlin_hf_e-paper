@@ -43,7 +43,7 @@ idea {
 
 remotes {
     rpi {
-        host = '10.91.68.12'
+        host = '10.36.139.12'
         user = 'pi'
         identity = file('/home/peter/.ssh/raspberry_pi')
     }

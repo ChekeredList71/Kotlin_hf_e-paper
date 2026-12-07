@@ -11,9 +11,8 @@ import com.pi4j.io.spi.SpiBus
 import com.pi4j.io.spi.SpiChipSelect
 import com.pi4j.io.spi.SpiMode
 import framebuffer.SSD1680FrameBuffer
-import java.io.InputStream
+import java.awt.Point
 import java.lang.Thread.sleep
-import javax.imageio.ImageIO
 
 class SSD1680Display(pi4jContext: Context) : Display<SSD1680FrameBuffer> {
     override val width = 296
@@ -24,14 +23,14 @@ class SSD1680Display(pi4jContext: Context) : Display<SSD1680FrameBuffer> {
         pi4jContext.digitalOutput<DigitalOutputProvider>().create<DigitalOutput>(GPIOPins.DC_PIN)
     private val externalReset =
         pi4jContext.digitalOutput<DigitalOutputProvider>().create<DigitalOutput>(GPIOPins.ERST_PIN)
-    private val touchInterrupt =
-        pi4jContext.digitalOutput<DigitalOutputProvider>().create<DigitalOutput>(GPIOPins.TOUCH_INT)
     private val touchReset =
         pi4jContext.digitalOutput<DigitalOutputProvider>().create<DigitalOutput>(GPIOPins.TOUCH_RST)
     private val touchEnable = pi4jContext.digitalOutput<DigitalOutputProvider>().create<DigitalOutput>(GPIOPins.EN_PIN)
 
     // GPIO in from screen
     private val screenBusy = pi4jContext.digitalInput<DigitalInputProvider>().create<DigitalInput>(GPIOPins.BUSY_PIN)
+    private val touchInterrupt =
+        pi4jContext.digitalInput<DigitalInputProvider>().create<DigitalInput>(GPIOPins.TOUCH_INT)
 
     /**
      * Screen SPI handler */
@@ -246,88 +245,99 @@ class SSD1680Display(pi4jContext: Context) : Display<SSD1680FrameBuffer> {
     }
 
     /**
-     * Display a BMP file.
-     *
-     * The function converts the pic to greyscale then sends it to RAM and executes Master activation. */
-    fun displayBMPFile(file: InputStream) {
-        val bitmap = ImageIO.read(file)
-
-        try {
-            check(bitmap.width == 296) { "width must be 296 pixels" }
-            check(bitmap.height == 128) { "height must be 128 pixels" }
-        } catch (e: IllegalStateException) {
-            println("displayBPMFile: improper image dimensions: ${bitmap.width}*${bitmap.height}, no data written to RAM")
-            e.printStackTrace()
-            return
-        }
-
-        val ramBW = IntArray(height * width / 8)
-        val ramGrey = IntArray(height * width / 8)
-
-        for (x in 0 until width) {
-            for (y in 0 until height) {
-                // image appears mirrored horizontally, IDK why, it should be something in the screen init...
-                // but I kinda don't care anymore, so let's just mirror the image here and it'll work lol
-                val color = bitmap.getRGB(width - 1 - x, y)
-
-                // relative luminance from linear RGB, source: https://en.wikipedia.org/wiki/Relative_luminance
-                // TODO: ezt tedd bele a design a szoftverfejlesztés színes részébe
-                val brightness = (
-                        (((color shr 16) and 0xFF) * 299 +
-                                ((color shr 8) and 0xFF) * 587 +
-                                (color and 0xFF) * 114)
-                        ) / 1000
-
-                val pixel = when {
-                    brightness < 64 -> 3
-                    brightness < 128 -> 1
-                    brightness < 192 -> 2
-                    else -> 0
-                }
-
-                // index of a pixel, when all pixels are lined up left to right, top to bottom
-                val pixelIndex = x * height + y
-
-                // RAM index of a byte, in which the previous pixel belongs to
-                val byteIndex = pixelIndex shr 3  // eqv. with div by 2^3
-
-                // the position of the current pixel in byte (how manyeth bit in a RAM byte)
-                val bitPosition = 7 - (pixelIndex and 7)  // eqv. with % 8
-
-                // put upper (MSB) bit in BW RAM
-                ramBW[byteIndex] = (
-                        ramBW[byteIndex] or
-                                (((pixel shr 1) and 1) shl bitPosition)
-                        )
-
-                // put lower (LSB) bit in grey RAM
-                ramGrey[byteIndex] = (
-                        ramGrey[byteIndex] or
-                                ((pixel and 1) shl bitPosition)
-                        )
-            }
-        }
-
-        bitmap.flush()
-
-        sendCommand(0x24)
-        commandDataSelect.high()
-        for (byte in ramBW) {
-            screenData.write(byte)
-        }
-        commandDataSelect.low()
-
-        while (isBusy()) {
-            sleep(100)
-        }
-
-        sendCommand(0x26)
-        commandDataSelect.high()
-        for (byte in ramGrey) {
-            screenData.write(byte)
-        }
-        commandDataSelect.low()
+     * Reads firmware version form the screen. Was only used for testing. */
+    fun readTouchICFirmwareVersion(): String {
+        val buf = ByteArray(4)
+        touchData.readRegister(0x000A, buf, 4)
+        return "IC: ${buf[0].toHexString()} ${buf[1].toHexString()}, Firmware: ${buf[2].toHexString()} ${buf[3].toHexString()}"
     }
+    
+    /**
+     * Initialize the touch controller. The init sequence is just a HW reset.
+     * */
+    override fun touchInit() = touchHWReset()
+    
+    /**
+     * Hardware reset the screen.
+     * */
+    override fun touchHWReset() {
+        touchReset.high()
+        sleep(100)
+        touchReset.low()
+        sleep(100)
+        touchReset.high()
+        sleep(100)
+    }
+    
+    /**
+     * Read touch interrupt pulse sent from the screen on a touch event.
+     * It only sends a pulse, the signal doesn't stay up (IDK why).
+     * */
+    override fun isTouchInterruptActive(): Boolean {
+        return touchInterrupt.isLow // interrupt jel low active (annak tűnik, nem tudom miért)
+    }
+
+    override fun allowTouch(enabled: Boolean) {  //TODO: amúgy ezzel mit kezdek??? Nem is használtam, mégis megy valahogy
+        if (enabled)
+            touchEnable.high()
+        else
+            touchEnable.low()
+    }
+
+    fun isTouchingAllowed(): Boolean {
+        return touchEnable.isHigh
+    }
+
+    // FIXME: 5 helyett maximum csak kettő ujjat érzékel
+    override fun getTouchPointCount(): Int {
+        val buf = ByteArray(1)  // igen, ez lehetne Byte is, de nincs ilyen overload-ja .readRegister-nek
+        touchData.readRegister(byteArrayOf(0x10, 0x01), buf, 1)  // byteArrayOf kell, mert 0x1001 nem jó neki, mert a vezérlő byte darabonként kéri a regisztert
+        return buf[0].toInt()
+    }
+    
+    //FIXME: 5 helyett maximum csak kettő ujjat érzékel itt is, hardver hiba?
+    override fun getTouchCoordinates(): Array<Point> {
+        // touch status
+        val status = ByteArray(1)
+        touchData.readRegister(
+            byteArrayOf(0x10, 0x01),
+            status,
+            1
+        )
+
+        val count = status[0].toInt() and 0xFF
+        if (count !in 1..5) {
+            return emptyArray()
+        }
+
+        val buf = ByteArray(count * 7)
+
+        touchData.readRegister(
+            byteArrayOf(0x10, 0x02),
+            buf,
+            buf.size
+        )
+
+        // touch register kiűrítése
+        touchData.writeRegister(
+            byteArrayOf(0x10, 0x01),
+            byteArrayOf(0x00),
+            1
+        )
+
+        return Array(count) {
+            val offset = it * 7
+
+            val x = ((buf[offset + 2].toInt() and 0xFF) shl 8) or
+                    (buf[offset + 1].toInt() and 0xFF)
+
+            val y = ((buf[offset + 4].toInt() and 0xFF) shl 8) or
+                    (buf[offset + 3].toInt() and 0xFF)
+
+            Point(x, y)
+        }
+    }
+
 }
 
 private object GPIOPins {

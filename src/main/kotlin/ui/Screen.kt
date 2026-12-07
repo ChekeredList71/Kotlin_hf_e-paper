@@ -10,6 +10,11 @@ interface Screen {
      * Draws the contents of a screen to the canvas.
      * */
     fun render(canvas: Canvas)
-//    fun onEnter()
-//    fun onLeave()
+
+    /**
+     * TODO: document
+     */
+    fun onEnter()
+    fun onLeave()
+    fun whichElementTouchedAt(x: Int, y: Int)
 }

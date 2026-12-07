@@ -1,5 +1,5 @@
 package hardware.dac
 
 interface DAC {
-    fun setVoluePrecentage(volume: Double)
+    fun setVolumePercentage(volume: Double)
 }

@@ -4,7 +4,7 @@ import framebuffer.SSD1680FrameBuffer
 import graphics.Canvas
 import graphics.Font
 import graphics.Renderer
-import ui.NowPlayingScreen
+import java.lang.Thread.sleep
 
 class Application(pi4jContext: Context) {
     val display = SSD1680Display(pi4jContext)
@@ -14,10 +14,24 @@ class Application(pi4jContext: Context) {
     val renderer = Renderer(canvas, frameBuf, display)
 
     fun start() {
-        display.init()
+//        display.init()
+//
+//        val nowPlaying = NowPlayingScreen(font)
+//        renderer.render(nowPlaying)
+//
+//        display.displayBMPFile(this::class.java.getResourceAsStream("/ghibli.bmp")!!)
+//        display.fullRefresh()
 
-        val nowPlaying = NowPlayingScreen(font)
-        renderer.render(nowPlaying)
+        display.touchInit()
+        display.allowTouch(true)
+        println(display.readTouchICFirmwareVersion())
+        println("Touch EN pin state: ${display.isTouchingAllowed()}")
+
+        while (true) {
+            println(display.getTouchCoordinates().contentToString())
+
+            sleep(50)
+        }
 
     }
 

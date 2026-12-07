@@ -1,7 +1,7 @@
 package hardware.dac
 
 class AlsaDAC : DAC {
-    override fun setVoluePrecentage(volume: Double) {
+    override fun setVolumePercentage(volume: Double) {
         TODO("Not yet implemented")
     }
 
