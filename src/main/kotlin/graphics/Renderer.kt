@@ -3,6 +3,7 @@ package graphics
 import hardware.display.Display
 import framebuffer.FrameBuffer
 import ui.Screen
+import ui.screens.dataclasses.ScreenElements
 import java.lang.Thread.sleep
 
 class Renderer<T : FrameBuffer>(
@@ -13,9 +14,9 @@ class Renderer<T : FrameBuffer>(
     /**
      * Render a screen.
      *
-     * Clears the canvas, then a canvas draws it's contents onto the screen.
+     * Clears the canvas, then a screen draws it's contents onto the canvas.
      * Then a framebuffer is created and sent to the screen. */
-    fun render(screen: Screen) {
+    fun render(screen: Screen<ScreenElements>) {
         canvas.clear(0)
         screen.render(canvas)
         frameBuf.updateFromCanvas(canvas)

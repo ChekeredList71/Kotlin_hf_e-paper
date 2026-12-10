@@ -17,6 +17,9 @@ dependencies {
     implementation "com.pi4j:pi4j-ktx:4.0.0"
     implementation "com.pi4j:pi4j-plugin-ffm:4.0.2"
     runtimeOnly "org.slf4j:slf4j-simple:2.0.20"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2"
+    implementation "dev.zt64.subsonic:subsonic-client:1.0.0-beta08"
+    implementation "io.ktor:ktor-client-cio:3.5.2"
 }
 
 kotlin {
@@ -67,7 +70,20 @@ tasks.register('remoteRun') {
     doLast {
         ssh.run {
             session(remotes.rpi) {
-                execute 'java -jar -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005 /home/pi/Kotlin_hf_e-paper-1.0-SNAPSHOT-all.jar'
+                execute 'java -jar /home/pi/Kotlin_hf_e-paper-1.0-SNAPSHOT-all.jar'
+            }
+        }
+    }
+}
+
+tasks.register('remoteRunWithDebugger') {
+    dependsOn deploy
+
+    doLast {
+        ssh.run {
+            session(remotes.rpi) {
+                // suspend=y opció leállítja, amíg remote debugger csatlakozik
+                execute 'java -jar -agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:5005 /home/pi/Kotlin_hf_e-paper-1.0-SNAPSHOT-all.jar'
             }
         }
     }

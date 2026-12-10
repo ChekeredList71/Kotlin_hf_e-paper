@@ -5,7 +5,9 @@ import graphics.Canvas
 /**
  * Interface of a Screen. A Screen represents an application view.
  * */
-interface Screen {
+interface Screen<out T> {
+    val uiElements: T
+
     /**
      * Draws the contents of a screen to the canvas.
      * */

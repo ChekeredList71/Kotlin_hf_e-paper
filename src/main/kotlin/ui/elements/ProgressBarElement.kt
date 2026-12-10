@@ -4,20 +4,22 @@ import graphics.Canvas
 import ui.UIElement
 
 class ProgressBarElement(
-    override val content: Nothing,
     override val x: Int,
     override val y: Int,
-    override val width: Int,
-    override val height: Int,
+    val x2: Int,
+    val y2: Int,
     override val isVisible: Boolean,
-    override val isEnabled: Boolean
-) : UIElement<Nothing> {
+    override val isEnabled: Boolean,
+    val color: Int,
+    var progressPercent: Int
+) : UIElement {
+    override val width: Int = x2 - x
+    override val height: Int = y2 - y
+
+    override var onTouch: (() -> Unit)? = null
+
     override fun drawSelfOnCanvas(canvas: Canvas) {
-        TODO("Not yet implemented")
+        canvas.drawLine(x, y, x2, y2, color)
+        canvas.drawCircle(x + width / (progressPercent / 100), y, 7, 0, true)
     }
-
-    override fun onTouch() {
-        TODO("Not yet implemented")
-    }
-
 }

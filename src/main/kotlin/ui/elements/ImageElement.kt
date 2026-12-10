@@ -2,7 +2,7 @@ package ui.elements
 
 import graphics.Bitmap
 import graphics.Canvas
-import ui.UIElement
+import ui.UIElementWithContent
 
 class ImageElement(
     override val content: Bitmap,
@@ -12,13 +12,11 @@ class ImageElement(
     override val height: Int,
     override val isVisible: Boolean,
     override val isEnabled: Boolean
-) : UIElement<Bitmap> {
-    override fun drawSelfOnCanvas(canvas: Canvas) {
-        TODO("Not yet implemented")
-    }
+) : UIElementWithContent<Bitmap> {
+    override var onTouch: (() -> Unit)? = null
 
-    override fun onTouch() {
-        TODO("Not yet implemented")
+    override fun drawSelfOnCanvas(canvas: Canvas) {
+        canvas.drawBitmap(content, x, y)
     }
 
 }

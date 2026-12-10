@@ -2,23 +2,22 @@ package ui.elements
 
 import graphics.Canvas
 import ui.UIElement
+import ui.UIElementWithContent
 
 class SwipeNavigationElement(
-    override val content: Nothing,
     override val x: Int,
     override val y: Int,
     override val width: Int,
     override val height: Int,
     override val isVisible: Boolean,
     override val isEnabled: Boolean
-) : UIElement<Nothing> {
+) : UIElement {
     override fun drawSelfOnCanvas(canvas: Canvas) {
-        TODO("Not yet implemented")
-    }
-
-    override fun onTouch() {
         // does nothing
     }
+
+    override var onTouch: (() -> Unit)? = null
+
 
     override fun onUpSwipe() {
 

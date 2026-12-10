@@ -18,7 +18,7 @@ class Canvas(val width: Int, val height: Int) {
 
     /**
      * Fill the canvas with the same color.
-     * @param color 0 for white, 2 for light grey, 1 for dark grey, 3 for white.
+     * @param color 0 for white, 2 for light grey, 1 for dark grey, 3 for black.
      * */
     fun clear(color: Int) {
         require(color in 0..3)
@@ -30,7 +30,7 @@ class Canvas(val width: Int, val height: Int) {
      * Draw a pixel in given coordinate.
      * @param x width value
      * @param y height value
-     * @param color 0 for white, 2 for light grey, 1 for dark grey, 3 for white.
+     * @param color 0 for white, 2 for light grey, 1 for dark grey, 3 for black.
      * */
     fun drawPixel(x: Int, y: Int, color: Int) {
         // when px is out of bounds, just ignore it
@@ -47,7 +47,7 @@ class Canvas(val width: Int, val height: Int) {
      * Read pixel.
      * @param x if (programmer.braincCells > 2) programmer.understands = true
      * @param y see above bruv
-     * @return 0 for white, 2 for light grey, 1 for dark grey, 3 for white. */
+     * @return 0 for white, 2 for light grey, 1 for dark grey, 3 for black. */
     fun getPixel(x: Int, y: Int): Int {
         require(x in 0 until width && y in 0 until height) {
             "pixel must be in $width * $height canvas: called pixel coordinates: ($x, $y)"
@@ -62,7 +62,7 @@ class Canvas(val width: Int, val height: Int) {
      * @param y y coordinate for top left corner point
      * @param width of the rect
      * @param height of the rect
-     * @param color color of the rect (0 for white, 2 for light grey, 1 for dark grey, 3 for white)
+     * @param color color of the rect (0 for white, 2 for light grey, 1 for dark grey, 3 for black)
      * @param filled true, if you want the rect to be filled
      * */
     fun drawRect(x: Int, y: Int, width: Int, height: Int, color: Int, filled: Boolean = false) {
@@ -101,13 +101,65 @@ class Canvas(val width: Int, val height: Int) {
     }
 
     /**
+     * Draws a circle onto the canvas. Top left corner is at (x, y).
+     * @param x x coordinate of the centre
+     * @param y y ccoordinate of the centre
+     * @param radius radius of the circle
+     * @param color color of the rect (0 for white, 2 for light grey, 1 for dark grey, 3 for black)
+     * @param filled true, if you want the rect to be filled
+     * */
+    fun drawCircle(x: Int, y: Int, radius: Int, color: Int, filled: Boolean = false) {
+        require(radius >= 0) { "radius must be >= 0" }
+        require(color in 0..3) { "colors must be in 0..3, not color: $color" }
+
+        var px = radius
+        var py = 0
+        var decision = 1 - radius
+
+        while (px >= py) {
+            if (filled) {
+                // Horizontal scanlines
+                for (i in (x - px)..(x + px)) {
+                    drawPixel(i, y + py, color)
+                    drawPixel(i, y - py, color)
+                }
+
+                for (i in (x - py)..(x + py)) {
+                    drawPixel(i, y + px, color)
+                    drawPixel(i, y - px, color)
+                }
+            } else {
+                // Circle outline
+                drawPixel(x + px, y + py, color)
+                drawPixel(x - px, y + py, color)
+                drawPixel(x + px, y - py, color)
+                drawPixel(x - px, y - py, color)
+
+                drawPixel(x + py, y + px, color)
+                drawPixel(x - py, y + px, color)
+                drawPixel(x + py, y - px, color)
+                drawPixel(x - py, y - px, color)
+            }
+
+            py++
+
+            if (decision <= 0) {
+                decision += 2 * py + 1
+            } else {
+                px--
+                decision += 2 * (py - px) + 1
+            }
+        }
+    }
+
+    /**
      * Draws a line onto the canvas.
      *
      * @param x0 startpoint of the line, x coordinate
      * @param y0 startpoint of the line, y coordinate
      * @param x1 endpoint of the line, x coordinate
      * @param y1 endpoint of the line, y coordinate
-     * @param color color of the line (0 for white, 2 for light grey, 1 for dark grey, 3 for white)
+     * @param color color of the line (0 for white, 2 for light grey, 1 for dark grey, 3 for black)
      * */
     fun drawLine(x0: Int, y0: Int, x1: Int, y1: Int, color: Int) {
         require(color in 0..3) { "colors must be in 0..3, not color: $color" }
@@ -166,7 +218,7 @@ class Canvas(val width: Int, val height: Int) {
      * @param x x coordinate for the top left of the text
      * @param y y coordinate for the top left of the text
      * @param font Font object (sets size and loads TFF)
-     * @param color color of the text (0 for white, 2 for light grey, 1 for dark grey, 3 for white)
+     * @param color color of the text (0 for white, 2 for light grey, 1 for dark grey, 3 for black)
      * */
     fun drawText(text: String, x: Int, y: Int, font: Font, color: Int) {
         require(color in 0..3) { "colors must be in 0..3, not color: $color" }
@@ -179,15 +231,21 @@ class Canvas(val width: Int, val height: Int) {
 
         val graphics = textAsImage.createGraphics()
 
-        graphics.font = font.awtFont
-        graphics.color = java.awt.Color.WHITE
-        graphics.drawString(text, x, y)
+        graphics.background = java.awt.Color.BLACK
+        graphics.clearRect(0, 0, width, height)
 
         // TODO: test
         graphics.setRenderingHint(
             RenderingHints.KEY_TEXT_ANTIALIASING,
             RenderingHints.VALUE_TEXT_ANTIALIAS_OFF
         )
+
+        //FIXME: broken custom font, tested with Terminus lol
+        //graphics.font = font.awtFont
+        graphics.color = java.awt.Color.WHITE
+
+        graphics.drawString(text, x, y)
+
         graphics.dispose()
 
         for (pixelY in 0 until height) {
@@ -198,4 +256,6 @@ class Canvas(val width: Int, val height: Int) {
             }
         }
     }
+
+
 }
