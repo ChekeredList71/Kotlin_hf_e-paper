@@ -5,6 +5,8 @@ import com.pi4j.io.gpio.digital.DigitalInput
 import com.pi4j.io.gpio.digital.DigitalInputProvider
 import com.pi4j.io.gpio.digital.DigitalOutput
 import com.pi4j.io.gpio.digital.DigitalOutputProvider
+import com.pi4j.io.gpio.digital.DigitalState
+import com.pi4j.io.gpio.digital.DigitalStateChangeListener
 import com.pi4j.io.i2c.I2C
 import com.pi4j.io.spi.Spi
 import com.pi4j.io.spi.SpiBus
@@ -17,6 +19,8 @@ import java.lang.Thread.sleep
 class SSD1680Display(pi4jContext: Context) : Display<SSD1680FrameBuffer> {
     override val width = 296
     override val height = 128
+
+    var onTouchEvent: ((Point) -> Unit)? = null
 
     // GPIO out to screen
     private val commandDataSelect =
@@ -255,7 +259,13 @@ class SSD1680Display(pi4jContext: Context) : Display<SSD1680FrameBuffer> {
     /**
      * Initialize the touch controller. The init sequence is just a HW reset.
      * */
-    override fun touchInit() = touchHWReset()
+    override fun touchInit() {
+        touchHWReset()
+        touchInterrupt.addListener({ event ->
+            if (event.state() == DigitalState.HIGH && getTouchCoordinates().isNotEmpty())
+                onTouchEvent?.invoke(getTouchCoordinates()[0])  //FIXME: gyors és vacak áthidalás. Nincs jobb ötlet
+        })
+    }
     
     /**
      * Hardware reset the screen.
@@ -318,12 +328,13 @@ class SSD1680Display(pi4jContext: Context) : Display<SSD1680FrameBuffer> {
             buf.size
         )
 
+        // FIXME: ezt jó lenne javítani, de igazából a problémák fölött szemet is lehet hunyni
         // touch register kiűrítése
-        touchData.writeRegister(
-            byteArrayOf(0x10, 0x01),
-            byteArrayOf(0x00),
-            1
-        )
+//        touchData.writeRegister(
+//            byteArrayOf(0x10, 0x01),
+//            byteArrayOf(0x00),
+//            1
+//        )
 
         return Array(count) {
             val offset = it * 7
@@ -334,7 +345,8 @@ class SSD1680Display(pi4jContext: Context) : Display<SSD1680FrameBuffer> {
             val y = ((buf[offset + 4].toInt() and 0xFF) shl 8) or
                     (buf[offset + 3].toInt() and 0xFF)
 
-            Point(x, y)
+            // x és y tükrözés
+            Point(296 - x, 128 - y)
         }
     }
 
@@ -360,12 +372,6 @@ private object GPIOPins {
      *
      * HIGH active */
     const val EN_PIN = 23
-
-    /** Touch screen I2C DATA config */
-    const val TOUCH_SDA_PIN = 2
-
-    /** Touch controller I2C CLK pin */
-    const val TOUCH_SCL_PIN = 3
 
     /** Touch interrupt pin */
     const val TOUCH_INT = 27

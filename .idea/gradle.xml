@@ -4,10 +4,32 @@
   <component name="GradleSettings">
     <option name="linkedExternalProjectsSettings">
       <GradleProjectSettings>
+        <compositeConfiguration>
+          <compositeBuild compositeDefinitionSource="SCRIPT">
+            <builds>
+              <build path="$PROJECT_DIR$/lib/external/subsonic-kotlin" name="subsonic-kotlin">
+                <projects>
+                  <project path="$PROJECT_DIR$/lib/external/subsonic-kotlin" />
+                  <project path="$PROJECT_DIR$/lib/external/subsonic-kotlin/subsonic-api" />
+                  <project path="$PROJECT_DIR$/lib/external/subsonic-kotlin/subsonic-client" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/lib/external/subsonic-kotlin/build-logic" name="build-logic">
+                <projects>
+                  <project path="$PROJECT_DIR$/lib/external/subsonic-kotlin/build-logic" />
+                </projects>
+              </build>
+            </builds>
+          </compositeBuild>
+        </compositeConfiguration>
         <option name="externalProjectPath" value="$PROJECT_DIR$" />
         <option name="modules">
           <set>
             <option value="$PROJECT_DIR$" />
+            <option value="$PROJECT_DIR$/lib/external/subsonic-kotlin" />
+            <option value="$PROJECT_DIR$/lib/external/subsonic-kotlin/build-logic" />
+            <option value="$PROJECT_DIR$/lib/external/subsonic-kotlin/subsonic-api" />
+            <option value="$PROJECT_DIR$/lib/external/subsonic-kotlin/subsonic-client" />
           </set>
         </option>
         <option name="myGradleHome" value="" />

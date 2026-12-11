@@ -7,6 +7,7 @@ import graphics.Canvas
  * */
 interface Screen<out T> {
     val uiElements: T
+    var onContentChanged: (() -> Unit)?
 
     /**
      * Draws the contents of a screen to the canvas.

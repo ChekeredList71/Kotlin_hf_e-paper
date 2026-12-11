@@ -3,7 +3,7 @@ package ui
 import graphics.Canvas
 
 interface UIElementWithContent<T>: UIElement {
-    val content: T  // ezt nem tudom jobban elnevezni... ez String, ha szöveg, Bitmap ha valami kép vagy ikon...
+    var content: T  // ezt nem tudom jobban elnevezni... ez String, ha szöveg, Bitmap ha valami kép vagy ikon...
 }
 
 interface UIElement {
@@ -11,8 +11,8 @@ interface UIElement {
     val y: Int
     val width: Int
     val height: Int
-    val isVisible: Boolean
-    val isEnabled: Boolean
+    var isVisible: Boolean
+    var isEnabled: Boolean
     var onTouch: (() -> Unit)?
 
     fun drawSelfOnCanvas(canvas: Canvas)

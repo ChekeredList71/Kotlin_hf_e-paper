@@ -5,13 +5,13 @@ import graphics.Font
 import ui.UIElementWithContent
 
 class TextElement(
-    override val content: String,
+    override var content: String,
     override val x: Int,
     override val y: Int,
     override val width: Int,
     override val height: Int,
-    override val isVisible: Boolean,
-    override val isEnabled: Boolean,
+    override var isVisible: Boolean,
+    override var isEnabled: Boolean,
     val font: Font,
     val color: Int
 ) : UIElementWithContent<String> {

@@ -1,5 +1,6 @@
 package musicStreaming
 
+import dev.zt64.subsonic.api.model.AlbumListType
 import dev.zt64.subsonic.client.SubsonicAuth
 import dev.zt64.subsonic.client.SubsonicClient
 import io.ktor.client.engine.cio.CIO
@@ -40,7 +41,38 @@ class Subsonic {
         }
     )
 
-    suspend fun ping() {
-        client.ping()
-    }
+    /**
+     * @see SubsonicClient.ping
+     * */
+    suspend fun ping() = client.ping()
+
+    /**
+     * @see SubsonicClient.getRandomSongs
+     * */
+    suspend fun getRandomSongs(size: Int, genre: String? = null, fromYear: Int? = null, toYear: Int? = null)
+        = client.getRandomSongs(size, genre, fromYear, toYear)
+
+    /**
+     * @see SubsonicClient.getAlbumsID3
+     */
+    suspend fun getAlbumsID3(type: AlbumListType, size: Int, offset: Int) = client.getAlbumsID3(type, size, offset)
+
+    /**
+     * @see SubsonicClient.getCoverArt
+     * */
+    suspend fun getCoverArt(id: String, size: String? = null) = client.getCoverArt(id, size)
+
+    /**
+     * @see SubsonicClient.getStreamUrl
+     * */
+    fun getStreamUrl(
+        id: String,
+        maxBitRate: Int = 0,
+        format: String? = null,
+        timeOffset: Int? = null,
+        estimateContentLength: Boolean = false
+    ) = client.getStreamUrl(
+        id, maxBitRate, format, timeOffset, estimateContentLength
+    )
+
 }

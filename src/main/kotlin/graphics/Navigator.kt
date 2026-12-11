@@ -4,7 +4,7 @@ import ui.Screen
 import ui.screens.dataclasses.ScreenElements
 
 class Navigator(val initialScreen: Screen<ScreenElements>) {
-    private val navigationStack = ArrayDeque(listOf(initialScreen))
+    private val navigationStack = ArrayDeque<Screen<ScreenElements>>()
     val currentScreen: Screen<ScreenElements>
         get() = navigationStack.last()
 

@@ -5,6 +5,13 @@ import graphics.Canvas
 import graphics.Font
 import graphics.ImageLoader
 import graphics.ImageProcessor
+import hardware.dac.AlsaDAC
+import io.ktor.utils.io.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.launch
 import ui.Screen
 import ui.elements.ButtonElement
 import ui.elements.ImageElement
@@ -13,9 +20,14 @@ import ui.elements.TextElement
 import ui.screens.dataclasses.NowPlayingScreenElements
 import java.time.LocalTime
 
-class NowPlayingScreen(font: Font) : Screen<NowPlayingScreenElements> {
+class NowPlayingScreen(font: Font, val alsaDAC: AlsaDAC) : Screen<NowPlayingScreenElements> {
     var timeSongIsAt: LocalTime = LocalTime.of(0,0,0)
     var songDuration: LocalTime = LocalTime.of(0,0, 0)
+    // TODO: kell nekem ez egyáltalán? valszeg nem
+
+    val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    override var onContentChanged: (() -> Unit)? = null
+
 
     override val uiElements = NowPlayingScreenElements(
         songTitle = TextElement(
@@ -43,7 +55,7 @@ class NowPlayingScreen(font: Font) : Screen<NowPlayingScreenElements> {
         songAlbumTitle = TextElement(
             "Album",
             120,
-            46,
+            62,
             156,
             16,
             isVisible = true,
@@ -149,6 +161,22 @@ class NowPlayingScreen(font: Font) : Screen<NowPlayingScreenElements> {
         ),
     )
 
+    init {
+        uiElements.apply {
+            volDownButton.onTouch = {
+                ioScope.launch {
+                    alsaDAC.setDigitalPlaybackVolumePercent(alsaDAC.getDigitalPlaybackVolumePercent() - 5)
+                }
+            }
+
+            volUpButton.onTouch = {
+                ioScope.launch {
+                    alsaDAC.setDigitalPlaybackVolumePercent(alsaDAC.getDigitalPlaybackVolumePercent() + 5)
+                }
+            }
+        }
+    }
+
     /**
      * Draws the contents of Now Playing screen to the canvas.
      * */
@@ -162,7 +190,7 @@ class NowPlayingScreen(font: Font) : Screen<NowPlayingScreenElements> {
     }
 
     override fun onLeave() {
-        TODO("Not yet implemented")
+        ioScope.coroutineContext.cancelChildren(CancellationException("Leaving home home screen"))
     }
 
     override fun whichElementTouchedAt(x: Int, y: Int) {

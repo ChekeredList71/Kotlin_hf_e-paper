@@ -1,6 +1,11 @@
 package graphics
 
+import java.awt.Canvas
+import java.awt.FontMetrics
+import java.awt.Graphics
+import java.awt.Graphics2D
 import java.io.InputStream
+
 
 /**
  * Wrapper for an AWT font. Has a .load() factory to create an instance.
@@ -18,4 +23,8 @@ class Font(val awtFont: java.awt.Font) {
             return Font(font)
         }
     }
+
+    // FIXME: korkrétan 16-os betűmértetre 2-t ad vissza, valami nagyon broken
+    val height = Canvas().getFontMetrics(this.awtFont).height;
+
 }

@@ -5,28 +5,37 @@ import ui.Screen
 import ui.screens.dataclasses.ScreenElements
 import java.awt.Point
 
-class UIController<T: FrameBuffer>(val renderer: Renderer<T>, val navigator: Navigator) {
+class UIController(val renderWorker: RenderWorker, val navigator: Navigator) {
     private var needRedraw = false
-    // öszes gomb az adott screen-re
 
     /**
      * Redraw current screen, if needed. */
     fun redrawIfNeeded() {
         if (!needRedraw) return
 
-        renderer.render(navigator.currentScreen)
+        renderWorker.submit(navigator.currentScreen)
         needRedraw = false
     }
 
     fun navigateTo(screen: Screen<ScreenElements>) {
         needRedraw = true
         navigator.navigateTo(screen)
+
+        screen.onContentChanged = {
+            if (navigator.currentScreen === screen) {
+                needRedraw = true
+                redrawIfNeeded()
+            }
+        }
+
+        screen.onEnter()
         redrawIfNeeded()
     }
 
     //TODO: itt induljon el a renderelés és navigálás
     // az adott gombnak az onClick, stb. fgv-e indítja el, hogy hova megyünk
 
+    fun init() = navigateTo(navigator.initialScreen)
 
     fun click(point: Point) {
         navigator.currentScreen.uiElements.iterator().forEach {

@@ -9,8 +9,8 @@ class SwipeNavigationElement(
     override val y: Int,
     override val width: Int,
     override val height: Int,
-    override val isVisible: Boolean,
-    override val isEnabled: Boolean
+    override var isVisible: Boolean,
+    override var isEnabled: Boolean
 ) : UIElement {
     override fun drawSelfOnCanvas(canvas: Canvas) {
         // does nothing

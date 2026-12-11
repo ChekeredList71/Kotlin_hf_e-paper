@@ -1,6 +1,9 @@
 package graphics
 
+import java.awt.RenderingHints
 import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
 
 class ImageProcessor {
     companion object Factory {
@@ -41,6 +44,17 @@ class ImageProcessor {
             }
 
             return Bitmap(image.width, image.height, result)
+        }
+
+        fun grayScaleAndCropTo(image: BufferedImage, width: Int, height: Int): Bitmap {
+            val resized = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
+            val g = resized.createGraphics()
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            g.drawImage(image, 0, 0, 800, 600, null)
+            g.dispose()
+
+            return toGrayscaleBitmap(resized)
         }
     }
 
